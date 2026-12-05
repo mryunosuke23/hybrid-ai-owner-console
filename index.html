@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>オーナー専用コンソール｜ハイブリッドAI組織</title>
+  <meta name="description" content="ハイブリッドAI組織の責任者（オーナー）専用・3択決裁＆進捗監視プラットフォーム" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <!-- 初回アクセス保護：合言葉（パスコード）ゲート -->
+  <div id="authGate" class="auth-gate" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="auth-card">
+      <div class="auth-eyebrow">HYBRID AI ORGANIZATION</div>
+      <h1 id="authTitle" class="auth-title">オーナー専用コンソール</h1>
+      <p class="auth-desc">
+        共有URL保護のため、初回アクセス時にGAS連携URLと合言葉（パスコード）の確認を行います。
+      </p>
+
+      <form id="authForm" class="auth-form">
+        <div class="field-group" id="gasUrlFieldGroup">
+          <label for="inputGasUrl" class="field-label">GAS WebアプリURL</label>
+          <input
+            id="inputGasUrl"
+            type="url"
+            class="field-input"
+            placeholder="https://script.google.com/macros/s/.../exec"
+            autocomplete="off"
+            required
+          />
+          <p class="field-hint">一度保存すると次回からは合言葉のみでログインできます。</p>
+        </div>
+
+        <div class="field-group">
+          <label for="inputPasscode" class="field-label">合言葉（パスコード）</label>
+          <input
+            id="inputPasscode"
+            type="password"
+            class="field-input"
+            placeholder="合言葉を入力"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+
+        <label class="remember-row">
+          <input id="inputRemember" type="checkbox" checked />
+          <span>この端末でログイン状態を保持する</span>
+        </label>
+
+        <div id="authError" class="auth-error" hidden></div>
+
+        <button id="btnUnlock" type="submit" class="btn-primary btn-full">
+          コンソールを開く
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- メイン画面（オーナー専用・入力欄ゼロ設計） -->
+  <div id="appShell" class="app-shell" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"></span>
+          <div>
+            <div class="brand-title">オーナー専用コンソール</div>
+            <div id="syncMeta" class="brand-meta">最終同期：--</div>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="btnRefresh" class="btn-icon" type="button" title="最新データを再読み込み" aria-label="最新データを再読み込み">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/></svg>
+            <span class="hide-mobile">更新</span>
+          </button>
+          <button id="btnOpenOps" class="btn-ops" type="button">
+            実務・設定（運用者用）
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-container">
+      <!-- ① 上部：いまオーナーが判断すべき「自動HOLD／決裁待ちカード」と3択ボタンのみ -->
+      <section class="section" aria-labelledby="secDecisionsTitle">
+        <div class="section-head">
+          <h2 id="secDecisionsTitle" class="section-title">いま判断が必要な案件</h2>
+          <span id="decisionCounter" class="section-count">0件</span>
+        </div>
+        <div id="decisionList" class="decision-grid"></div>
+      </section>
+
+      <!-- ② 中部：全体進捗％・完了予定日・順調/判断待ち/自動ブロック件数（見るだけ） -->
+      <section class="section" aria-labelledby="secKpiTitle">
+        <div class="section-head">
+          <h2 id="secKpiTitle" class="section-title">全体サマリー</h2>
+          <span id="kpiFootnote" class="section-note">稼働中案件のみを分母として集計</span>
+        </div>
+
+        <div class="kpi-panel">
+          <div class="kpi-progress-block">
+            <div class="kpi-label">全体進捗</div>
+            <div class="kpi-progress-row">
+              <span id="kpiProgressVal" class="kpi-big-num">0%</span>
+              <div class="progress-track" aria-hidden="true">
+                <div id="kpiProgressFill" class="progress-fill" style="width: 0%"></div>
+              </div>
+            </div>
+            <div id="kpiActiveNote" class="kpi-sub">稼働中 0件</div>
+          </div>
+
+          <div class="kpi-divider" aria-hidden="true"></div>
+
+          <div class="kpi-metrics">
+            <div class="kpi-metric">
+              <div class="kpi-label">完了予定日</div>
+              <div id="kpiTargetDate" class="kpi-date">--</div>
+            </div>
+            <div class="kpi-metric">
+              <div class="kpi-label">順調</div>
+              <div id="kpiHealthy" class="kpi-num tone-healthy">0</div>
+            </div>
+            <div class="kpi-metric">
+              <div class="kpi-label">判断待ち</div>
+              <div id="kpiWaiting" class="kpi-num tone-waiting">0</div>
+            </div>
+            <div class="kpi-metric">
+              <div class="kpi-label">自動ブロック</div>
+              <div id="kpiBlocked" class="kpi-num tone-blocked">0</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ③ 下部：全案件の4ステップ進捗（閲覧専用・クリックで詳細ログ展開） -->
+      <section class="section" aria-labelledby="secTasksTitle">
+        <div class="section-head">
+          <h2 id="secTasksTitle" class="section-title">全案件の進行状況</h2>
+          <span class="section-note">行をクリックすると証拠ログ・決裁履歴を展開</span>
+        </div>
+
+        <div id="taskList" class="task-list"></div>
+
+        <details id="pausedSection" class="paused-accordion" hidden>
+          <summary id="pausedSummary" class="paused-summary">一時停止・保留中の案件（0件）</summary>
+          <div id="pausedTaskList" class="task-list paused-list"></div>
+        </details>
+      </section>
+    </main>
+  </div>
+
+  <!-- 決裁確認モーダル（②方針指定・③保留縮退などの任意ひとことメモ用） -->
+  <div id="confirmModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="confirmTitle" class="modal-title">決裁を実行</h3>
+        <button id="btnCloseConfirm" class="btn-close" type="button" aria-label="閉じる">×</button>
+      </div>
+      <div id="confirmTaskMeta" class="modal-task-meta"></div>
+
+      <div id="subModeGroup" class="submode-group" hidden>
+        <label class="submode-option">
+          <input type="radio" name="subMode" value="DEGRADE" checked />
+          <div>
+            <strong>縮退モードで続行（例外フラグ＋オーナー抜取）</strong>
+            <span>AI枠枯渇時の特例として進行を止めず、オーナー抜取前提で記録します。</span>
+          </div>
+        </label>
+        <label class="submode-option">
+          <input type="radio" name="subMode" value="PAUSE" />
+          <div>
+            <strong>一時停止・保留（0_保留・未着手へ移行）</strong>
+            <span>他案件を優先するため、現在成果物を保持したまま一時停止します。</span>
+          </div>
+        </label>
+      </div>
+
+      <div class="field-group">
+        <label for="confirmMemo" id="confirmMemoLabel" class="field-label">オーナー判断メモ（任意・空欄でも実行可）</label>
+        <textarea
+          id="confirmMemo"
+          class="field-textarea"
+          rows="3"
+          placeholder="次担当AIへ伝えたい方針や補足があれば記入してください"
+        ></textarea>
+      </div>
+
+      <div id="confirmError" class="auth-error" hidden></div>
+
+      <div class="modal-actions">
+        <button id="btnCancelConfirm" class="btn-ghost" type="button">キャンセル</button>
+        <button id="btnSubmitConfirm" class="btn-primary" type="button">
+          確定して管理表を更新
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 決裁完了＆次担当AI指示文コピーモーダル -->
+  <div id="batonModal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="batonTitle">
+    <div class="modal-card modal-wide">
+      <div class="modal-head">
+        <div>
+          <div class="baton-badge">管理表更新＆履歴追記 完了</div>
+          <h3 id="batonTitle" class="modal-title">次担当AIへの指示文（追記リレー用）</h3>
+        </div>
+        <button id="btnCloseBaton" class="btn-close" type="button" aria-label="閉じる">×</button>
+      </div>
+      <p id="batonMeta" class="modal-desc"></p>
+      <pre id="batonText" class="baton-box"></pre>
+      <div class="modal-actions">
+        <button id="btnDoneBaton" class="btn-ghost" type="button">閉じる</button>
+        <button id="btnCopyBaton" class="btn-primary" type="button">指示文をコピー</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 右上「実務・設定（運用者用）」完全隔離ドロワー -->
+  <div id="opsDrawer" class="drawer-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="opsTitle">
+    <div class="drawer-panel">
+      <div class="drawer-head">
+        <div>
+          <div class="drawer-eyebrow">OPERATOR BACKSTAGE</div>
+          <h2 id="opsTitle" class="drawer-title">実務・設定（運用者用）</h2>
+        </div>
+        <button id="btnCloseOps" class="btn-close" type="button" aria-label="閉じる">×</button>
+      </div>
+
+      <div class="drawer-tabs" role="tablist">
+        <button class="drawer-tab active" data-tab="prompt" role="tab" aria-selected="true">AI検品プロンプト</button>
+        <button class="drawer-tab" data-tab="rules" role="tab" aria-selected="false">QA運用ルール</button>
+        <button class="drawer-tab" data-tab="settings" role="tab" aria-selected="false">接続・設定</button>
+      </div>
+
+      <div class="drawer-body">
+        <!-- Tab 1: AI検品プロンプト生成 -->
+        <div id="tabPrompt" class="drawer-pane">
+          <p class="ops-desc">
+            対象案件と検品テンプレートを選ぶと、第2回AI会議「最小5列・必須証拠4点」準拠の検品プロンプトを自動生成します。
+          </p>
+          <div class="field-group">
+            <label for="opsTaskSelect" class="field-label">対象案件</label>
+            <select id="opsTaskSelect" class="field-input"></select>
+          </div>
+          <div class="field-group">
+            <label for="opsTemplateSelect" class="field-label">検品テンプレート</label>
+            <select id="opsTemplateSelect" class="field-input"></select>
+          </div>
+          <div class="field-group">
+            <label for="opsPromptOutput" class="field-label">生成済みプロンプト</label>
+            <textarea id="opsPromptOutput" class="field-textarea mono-area" rows="11" readonly></textarea>
+          </div>
+          <button id="btnCopyOpsPrompt" class="btn-primary btn-full" type="button">検品プロンプトをコピー</button>
+        </div>
+
+        <!-- Tab 2: QA運用ルール -->
+        <div id="tabRules" class="drawer-pane" hidden>
+          <div class="ops-section-title">3段QAプロトコル＆縮退ルール</div>
+          <div id="opsQaMatrix" class="rule-cards"></div>
+
+          <div class="ops-section-title" style="margin-top: 20px;">最近の決裁・ナレッジ履歴</div>
+          <div id="opsRecentLogs" class="log-feed"></div>
+        </div>
+
+        <!-- Tab 3: 接続・設定 -->
+        <div id="tabSettings" class="drawer-pane" hidden>
+          <div class="ops-section-title">連携スプレッドシート</div>
+          <div id="opsSheetInfo" class="info-box"></div>
+
+          <div class="ops-section-title" style="margin-top: 20px;">接続先の変更・ロック</div>
+          <div class="field-group">
+            <label for="opsGasUrl" class="field-label">GAS WebアプリURL</label>
+            <input id="opsGasUrl" type="url" class="field-input" placeholder="https://script.google.com/macros/s/.../exec" />
+          </div>
+          <div class="ops-btn-row">
+            <button id="btnSaveGasUrl" class="btn-primary" type="button">URLを保存して再同期</button>
+            <button id="btnLockApp" class="btn-danger-ghost" type="button">ログアウト（ロック）</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- トースト通知 -->
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
