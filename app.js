@@ -480,7 +480,7 @@
     el.opsSheetInfo.innerHTML = `
       <div><strong>シート名：</strong>${esc(data.spreadsheetTitle || '--')}</div>
       <div><strong>最終同期：</strong>${esc(data.fetchedAt || '--')}</div>
-      ${data.spreadsheetUrl ? `<div><a class="detail-link" href="${esc(data.spreadsheetUrl)}" target="_blank" rel="noopener noreferrer">コピー版スプレッドシートを開く ↗</a></div>` : ''}
+      ${data.spreadsheetUrl ? `<div><a class="detail-link" href="${esc(data.spreadsheetUrl)}" target="_blank" rel="noopener noreferrer">連携スプレッドシートを開く ↗</a></div>` : ''}
     `;
     el.opsGasUrl.value = state.gasUrl;
   }
