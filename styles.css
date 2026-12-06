@@ -917,7 +917,7 @@ button, input, select, textarea {
 
 .drawer-panel {
   width: 100%;
-  max-width: 520px;
+  max-width: 560px;
   height: 100%;
   background: var(--surface);
   border-left: 1px solid var(--border);
@@ -951,17 +951,21 @@ button, input, select, textarea {
   display: flex;
   border-bottom: 1px solid var(--border);
   padding: 0 16px;
-  gap: 4px;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.drawer-tabs::-webkit-scrollbar { display: none; }
 
 .drawer-tab {
-  padding: 11px 14px;
+  padding: 11px 11px;
   border: none;
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--ink-secondary);
   font-size: 12.5px;
   font-weight: 600;
+  white-space: nowrap;
   cursor: pointer;
 }
 .drawer-tab.active {
@@ -1013,13 +1017,217 @@ button, input, select, textarea {
   border-radius: var(--radius-sm);
   background: var(--bg);
   font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
 
 .rule-card-head {
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
   font-weight: 700;
-  margin-bottom: 4px;
+  margin-bottom: 2px;
+}
+
+.rule-card-body {
+  white-space: pre-line;
+  color: var(--ink);
+}
+
+/* Org Chart & Meeting Portal */
+.org-owner-card {
+  padding: 13px 15px;
+  border: 1px solid var(--accent);
+  border-left: 4px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.org-owner-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.org-owner-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.org-owner-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--accent);
+  border: 1px solid rgba(15, 118, 110, 0.28);
+}
+
+.org-dept-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.org-dept-card {
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm);
+  font-size: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.org-dept-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.org-dept-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.org-ai-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+}
+
+.org-ai-pill.ai-claude {
+  background: #fdf4eb;
+  color: #9a3412;
+  border-color: #fed7aa;
+}
+
+.org-ai-pill.ai-gpt {
+  background: #eefaf6;
+  color: #0f766e;
+  border-color: #b7ebd9;
+}
+
+.org-ai-pill.ai-gemini {
+  background: #eef4ff;
+  color: #1d4ed8;
+  border-color: #c7d9fe;
+}
+
+.org-dept-duty {
+  color: var(--ink);
+  line-height: 1.55;
+}
+
+.org-ng-line {
+  padding: 6px 9px;
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink-secondary);
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+
+.org-ng-line strong {
+  color: var(--blocked);
+}
+
+.meeting-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.meeting-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+  box-shadow: var(--shadow-sm);
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+}
+
+.meeting-card:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.meeting-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.meeting-meta-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.meeting-round-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: #ffffff;
+}
+
+.meeting-latest-pill {
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.meeting-date {
+  font-size: 11px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.meeting-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.45;
+}
+
+.meeting-link-hint {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--accent);
 }
 
 .info-box {

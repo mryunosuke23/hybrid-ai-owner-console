@@ -233,6 +233,7 @@
       <div class="drawer-tabs" role="tablist">
         <button class="drawer-tab active" data-tab="prompt" role="tab" aria-selected="true">AI検品プロンプト</button>
         <button class="drawer-tab" data-tab="rules" role="tab" aria-selected="false">QA運用ルール</button>
+        <button class="drawer-tab" data-tab="org" role="tab" aria-selected="false">組織図・会議</button>
         <button class="drawer-tab" data-tab="settings" role="tab" aria-selected="false">接続・設定</button>
       </div>
 
@@ -266,7 +267,21 @@
           <div id="opsRecentLogs" class="log-feed"></div>
         </div>
 
-        <!-- Tab 3: 接続・設定 -->
+        <!-- Tab 3: 組織図・会議ポータル -->
+        <div id="tabOrg" class="drawer-pane" hidden>
+          <div class="ops-section-title">公式組織図・確定6部門フォーメーション</div>
+          <p id="opsOrgCaption" class="ops-desc"></p>
+          <div id="opsOrgOwner"></div>
+          <div id="opsOrgDepts" class="org-dept-list"></div>
+
+          <div class="ops-section-title" style="margin-top: 20px;">兼務対策・代替ルール・見直しトリガー</div>
+          <div id="opsOrgRules" class="rule-cards"></div>
+
+          <div class="ops-section-title" style="margin-top: 20px;">振り返り会議ポータル（第1回〜第5回 Googleスライド）</div>
+          <div id="opsMeetingList" class="meeting-list"></div>
+        </div>
+
+        <!-- Tab 4: 接続・設定 -->
         <div id="tabSettings" class="drawer-pane" hidden>
           <div class="ops-section-title">連携スプレッドシート</div>
           <div id="opsSheetInfo" class="info-box"></div>

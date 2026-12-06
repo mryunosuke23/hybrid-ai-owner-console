@@ -242,6 +242,25 @@ function buildDashboardData_() {
     name: r[0], template: r[1]
   }));
 
+  // Org Chart & Governance Rules (設定・運用ルール!A65:E76)
+  let orgChart = { title: '', rows: [] };
+  if (cfgSheet.getLastRow() >= 67) {
+    const orgRaw = cfgSheet.getRange('A65:E76').getDisplayValues();
+    const orgTitle = String((orgRaw[0] && orgRaw[0][0]) || '').replace(/^▼\s*/, '').trim();
+    const orgRows = orgRaw.slice(2)
+      .filter(r => String(r[0] || '').trim() !== '')
+      .map(r => ({
+        dept: r[0],
+        ownerAi: r[1],
+        duty: r[2],
+        rule: r[3],
+        writtenBy: r[4]
+      }));
+    if (orgRows.length > 0) {
+      orgChart = { title: orgTitle, rows: orgRows };
+    }
+  }
+
   return {
     spreadsheetTitle: ss.getName(),
     spreadsheetUrl: ss.getUrl(),
@@ -252,7 +271,8 @@ function buildDashboardData_() {
     config: {
       basic: cfgBasic,
       qaMatrix: qaMatrix,
-      prompts: prompts
+      prompts: prompts,
+      orgChart: orgChart
     }
   };
 }
