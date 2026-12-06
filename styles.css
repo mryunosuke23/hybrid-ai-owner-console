@@ -299,11 +299,53 @@ button, input, select, textarea {
 }
 .btn-ops:hover { background: var(--ink); color: #ffffff; border-color: var(--ink); }
 
+/* ---------- Main 2-Tab Bar ---------- */
+.main-tabs-bar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.main-tabs-inner {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.main-tab {
+  position: relative;
+  padding: 13px 18px;
+  border: none;
+  border-bottom: 2.5px solid transparent;
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.main-tab:hover {
+  color: var(--ink);
+}
+
+.main-tab.active {
+  color: var(--accent);
+  border-bottom-color: var(--accent);
+  font-weight: 700;
+}
+
 /* ---------- Main Layout ---------- */
 .main-container {
   max-width: 1040px;
   margin: 0 auto;
   padding: 28px 20px 64px;
+}
+
+.main-view {
   display: flex;
   flex-direction: column;
   gap: 36px;
@@ -1037,136 +1079,530 @@ button, input, select, textarea {
   color: var(--ink);
 }
 
-/* Org Chart & Meeting Portal */
-.org-owner-card {
-  padding: 13px 15px;
-  border: 1px solid var(--accent);
-  border-left: 4px solid var(--accent);
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
-  font-size: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
+/* ---------- Full-Width Tree Org Chart & Meeting Portal ---------- */
+.org-tree-panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 28px 22px 26px;
+  box-shadow: var(--shadow-sm);
 }
 
-.org-owner-head {
+.org-tree {
+  --tree-line: #cbd2dc;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+/* Level 1: Owner (Navy Pill) */
+.org-level-owner {
+  display: flex;
+  justify-content: center;
+  position: relative;
+  padding-bottom: 24px;
+}
+
+.org-level-owner::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 2px;
+  height: 24px;
+  background: var(--tree-line);
+  transform: translateX(-50%);
+}
+
+.org-owner-pill {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 3px;
+  padding: 12px 30px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #13223f 0%, #1d3257 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(19, 34, 63, 0.22);
+}
+
+.org-owner-pill-title {
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.org-owner-pill-sub {
+  font-size: 11.5px;
+  color: rgba(255, 255, 255, 0.82);
+}
+
+/* Level 2: 3 AI System Branches */
+.org-branches-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  padding-top: 24px;
+}
+
+.org-branch-col {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Vertical drop from horizontal bus to system card */
+.org-branch-col::before {
+  content: '';
+  position: absolute;
+  top: -24px;
+  left: 50%;
+  width: 2px;
+  height: 24px;
+  background: var(--tree-line);
+  transform: translateX(-50%);
+}
+
+/* Horizontal bus connecting the 3 columns */
+.org-branch-col::after {
+  content: '';
+  position: absolute;
+  top: -24px;
+  height: 2px;
+  background: var(--tree-line);
+  left: -10px;
+  right: -10px;
+}
+.org-branch-col:first-child::after {
+  left: 50%;
+  right: -10px;
+}
+.org-branch-col:last-child::after {
+  left: -10px;
+  right: 50%;
+}
+
+/* AI System Card */
+.org-sys-card {
+  position: relative;
+  border-radius: var(--radius-md);
+  padding: 14px 14px 13px;
+  border: 1.5px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Vertical stem down from system card to 2-dept bus */
+.org-sys-card::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -20px;
+  width: 2px;
+  height: 20px;
+  background: var(--tree-line);
+  transform: translateX(-50%);
+}
+
+/* 3 System Color Themes */
+.branch-gpt .org-sys-card {
+  background: #edf9f3;
+  border-color: #86d9b0;
+}
+.branch-gpt .org-sys-title { color: #065f46; }
+.branch-gpt .org-sys-badge { background: #d1fae5; color: #065f46; }
+.branch-gpt .quota-fill { background: #10b981; }
+
+.branch-claude .org-sys-card {
+  background: #fff4ec;
+  border-color: #f7b888;
+}
+.branch-claude .org-sys-title { color: #9a3412; }
+.branch-claude .org-sys-badge { background: #ffedd5; color: #9a3412; }
+.branch-claude .quota-fill { background: #ea580c; }
+
+.branch-gemini .org-sys-card {
+  background: linear-gradient(135deg, #eef5ff 0%, #fefce8 100%);
+  border-color: #93c5fd;
+}
+.branch-gemini .org-sys-title { color: #1e40af; }
+.branch-gemini .org-sys-badge { background: #dbeafe; color: #1e40af; }
+.branch-gemini .quota-fill { background: #2563eb; }
+
+.org-sys-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  flex-wrap: wrap;
 }
 
-.org-owner-title {
-  font-size: 13px;
+.org-sys-title {
+  font-size: 14px;
   font-weight: 700;
-  color: var(--accent);
+  letter-spacing: -0.01em;
 }
 
-.org-owner-tag {
+.org-sys-badge {
   font-size: 11px;
   font-weight: 700;
   padding: 2px 8px;
   border-radius: 999px;
-  background: var(--surface);
-  color: var(--accent);
-  border: 1px solid rgba(15, 118, 110, 0.28);
+  white-space: nowrap;
 }
 
-.org-dept-list {
+.org-sys-stats {
+  font-size: 12px;
+  color: var(--ink-secondary);
+  font-weight: 500;
+}
+
+.org-sys-stats strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.org-quota-box {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 5px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(22, 25, 30, 0.12);
 }
 
-.org-dept-card {
-  padding: 12px 14px;
-  border: 1px solid var(--border);
+.quota-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.quota-row-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.quota-track {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(22, 25, 30, 0.1);
+  overflow: hidden;
+}
+
+.quota-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.quota-fill.is-warn { background: #d97706; }
+.quota-fill.is-danger { background: #dc2626; }
+
+.quota-meta {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.quota-manual-note {
+  font-size: 11px;
+  color: var(--ink-secondary);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(22, 25, 30, 0.08);
+  border-radius: 6px;
+  padding: 5px 8px;
+}
+
+/* Level 3: Official 6 Department Nodes (2 per system) */
+.org-dept-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 18px;
+  position: relative;
+}
+
+.org-dept-node {
+  position: relative;
+  text-align: left;
+  padding: 12px 11px 11px;
   border-radius: var(--radius-sm);
+  border: 1.5px solid var(--border);
   background: var(--surface);
   box-shadow: var(--shadow-sm);
-  font-size: 12px;
+  cursor: pointer;
   display: flex;
   flex-direction: column;
   gap: 6px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.1s ease;
 }
 
-.org-dept-head {
+.org-dept-node:hover {
+  border-color: var(--accent);
+  box-shadow: var(--shadow-md);
+  transform: translateY(-1px);
+}
+
+.org-dept-node.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
+}
+
+/* Vertical drop from 2-dept bus to each dept node */
+.org-dept-node::before {
+  content: '';
+  position: absolute;
+  top: -19.5px;
+  left: 50%;
+  width: 2px;
+  height: 18px;
+  background: var(--tree-line);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+/* Horizontal bar linking the 2 sibling depts */
+.org-dept-node::after {
+  content: '';
+  position: absolute;
+  top: -19.5px;
+  height: 2px;
+  background: var(--tree-line);
+  pointer-events: none;
+}
+.org-dept-node:first-child::after {
+  left: 50%;
+  right: -6px;
+}
+.org-dept-node:last-child::after {
+  left: -6px;
+  right: 50%;
+}
+
+.dept-node-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.dept-node-name {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.35;
+}
+
+.dept-req-tag {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.dept-req-tag.is-req {
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+}
+.dept-req-tag.is-rec {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.dept-node-metrics {
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.dept-node-metrics strong {
+  color: var(--ink);
+}
+
+.dept-mini-bar {
+  width: 100%;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.dept-mini-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--accent);
+}
+
+.dept-node-subnote {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.dept-node-cta {
+  margin-top: auto;
+  padding-top: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--accent);
+}
+
+/* Selected Department Detail Panel */
+.org-detail-panel {
+  background: var(--surface);
+  border: 1.5px solid var(--accent);
+  border-radius: var(--radius-md);
+  padding: 20px 22px;
+  box-shadow: var(--shadow-md);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.org-detail-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.org-detail-title-row {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
 }
 
-.org-dept-name {
-  font-size: 13px;
+.org-detail-title {
+  margin: 0;
+  font-size: 16px;
   font-weight: 700;
-  color: var(--ink);
 }
 
-.org-ai-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 8px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
+.org-detail-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.org-detail-box {
+  background: var(--bg);
   border: 1px solid var(--border);
-  background: var(--surface-subtle);
-  color: var(--ink-secondary);
-}
-
-.org-ai-pill.ai-claude {
-  background: #fdf4eb;
-  color: #9a3412;
-  border-color: #fed7aa;
-}
-
-.org-ai-pill.ai-gpt {
-  background: #eefaf6;
-  color: #0f766e;
-  border-color: #b7ebd9;
-}
-
-.org-ai-pill.ai-gemini {
-  background: #eef4ff;
-  color: #1d4ed8;
-  border-color: #c7d9fe;
-}
-
-.org-dept-duty {
-  color: var(--ink);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  font-size: 12.5px;
   line-height: 1.55;
 }
 
-.org-ng-line {
-  padding: 6px 9px;
-  border-radius: 6px;
-  background: var(--bg);
-  color: var(--ink-secondary);
-  font-size: 11.5px;
-  line-height: 1.5;
+.org-detail-box.is-ng {
+  background: var(--blocked-soft);
+  border-color: var(--blocked-border);
 }
 
-.org-ng-line strong {
+.org-detail-box-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin-bottom: 4px;
+}
+
+.org-detail-box.is-ng .org-detail-box-label {
   color: var(--blocked);
 }
 
-.meeting-list {
+.org-detail-tasks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.org-detail-task-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  font-size: 12.5px;
+}
+
+.org-detail-task-main {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.org-detail-task-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--ink-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Compact 3-Line Pinch-Hitter Fallback Card */
+.fallback-summary-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 16px 20px;
+  box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
   gap: 10px;
+}
+
+.fallback-row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr);
+  gap: 12px;
+  align-items: baseline;
+  font-size: 13px;
+  padding-bottom: 9px;
+  border-bottom: 1px dashed var(--border);
+}
+
+.fallback-row:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.fallback-sys-tag {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 10px;
+  border-radius: 999px;
+  text-align: center;
+}
+.fallback-sys-tag.tag-claude { background: #ffedd5; color: #9a3412; }
+.fallback-sys-tag.tag-gpt { background: #d1fae5; color: #065f46; }
+.fallback-sys-tag.tag-gemini { background: #dbeafe; color: #1e40af; }
+
+/* Meeting Portal Grid */
+.meeting-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
 }
 
 .meeting-card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 13px 14px;
+  gap: 7px;
+  padding: 14px 16px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--surface);
   color: var(--ink);
   text-decoration: none;
@@ -1177,6 +1613,7 @@ button, input, select, textarea {
 .meeting-card:hover {
   border-color: var(--accent);
   background: var(--accent-soft);
+  transform: translateY(-1px);
 }
 
 .meeting-card-top {
@@ -1225,6 +1662,8 @@ button, input, select, textarea {
 }
 
 .meeting-link-hint {
+  margin-top: auto;
+  padding-top: 2px;
   font-size: 11.5px;
   font-weight: 600;
   color: var(--accent);
@@ -1264,6 +1703,28 @@ button, input, select, textarea {
 }
 
 /* ---------- Responsive ---------- */
+@media (max-width: 900px) {
+  .org-level-owner {
+    padding-bottom: 16px;
+  }
+  .org-level-owner::after,
+  .org-branch-col::before,
+  .org-branch-col::after {
+    display: none;
+  }
+  .org-branches-grid {
+    grid-template-columns: 1fr;
+    gap: 20px;
+    padding-top: 4px;
+  }
+  .org-detail-grid {
+    grid-template-columns: 1fr;
+  }
+  .meeting-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 @media (max-width: 780px) {
   .kpi-panel {
     flex-direction: column;
@@ -1298,7 +1759,30 @@ button, input, select, textarea {
   .detail-card.span-2 {
     grid-column: span 1;
   }
+  .fallback-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .fallback-sys-tag {
+    width: fit-content;
+  }
+  .meeting-grid {
+    grid-template-columns: 1fr;
+  }
   .hide-mobile {
     display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .org-sys-card::after,
+  .org-dept-node::before,
+  .org-dept-node::after {
+    display: none;
+  }
+  .org-dept-pair {
+    grid-template-columns: 1fr;
+    margin-top: 10px;
+    padding-top: 0;
   }
 }

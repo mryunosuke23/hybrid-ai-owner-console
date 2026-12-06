@@ -129,7 +129,8 @@
     passcode: '',
     data: null,
     pendingDecision: null, // { task, choice }
-    expandedTaskIds: new Set()
+    expandedTaskIds: new Set(),
+    selectedDeptKey: null
   };
 
   // DOM helpers
@@ -148,6 +149,13 @@
     syncMeta: $('syncMeta'),
     btnRefresh: $('btnRefresh'),
     btnOpenOps: $('btnOpenOps'),
+
+    mainViewTasks: $('mainViewTasks'),
+    mainViewOrg: $('mainViewOrg'),
+    orgTreeRoot: $('orgTreeRoot'),
+    orgDeptDetail: $('orgDeptDetail'),
+    orgFallbackRules: $('orgFallbackRules'),
+    orgMeetingPortal: $('orgMeetingPortal'),
 
     decisionCounter: $('decisionCounter'),
     decisionList: $('decisionList'),
@@ -191,11 +199,6 @@
     btnCopyOpsPrompt: $('btnCopyOpsPrompt'),
     opsQaMatrix: $('opsQaMatrix'),
     opsRecentLogs: $('opsRecentLogs'),
-    opsOrgCaption: $('opsOrgCaption'),
-    opsOrgOwner: $('opsOrgOwner'),
-    opsOrgDepts: $('opsOrgDepts'),
-    opsOrgRules: $('opsOrgRules'),
-    opsMeetingList: $('opsMeetingList'),
     opsSheetInfo: $('opsSheetInfo'),
     opsGasUrl: $('opsGasUrl'),
     btnSaveGasUrl: $('btnSaveGasUrl'),
@@ -277,6 +280,7 @@
     renderDecisions(d.tasks || []);
     renderKpi(d.kpi || {});
     renderTaskLists(d.tasks || []);
+    renderOrgView(d);
     renderOpsDrawer(d);
   }
 
@@ -597,9 +601,6 @@
         `).join('')
       : '<div class="ops-desc">履歴はまだありません。</div>';
 
-    // Org Chart & Meeting Portal
-    renderOrgAndMeetings(data);
-
     // Sheet Info
     el.opsSheetInfo.innerHTML = `
       <div><strong>シート名：</strong>${esc(data.spreadsheetTitle || '--')}</div>
@@ -609,62 +610,362 @@
     el.opsGasUrl.value = state.gasUrl;
   }
 
-  function aiPillClass(ownerAi) {
-    const s = String(ownerAi || '');
-    if (/Claude/i.test(s)) return 'ai-claude';
-    if (/ChatGPT|GPT/i.test(s)) return 'ai-gpt';
-    if (/Gemini|AG/i.test(s)) return 'ai-gemini';
-    return '';
+  // ---------- Full-Width Tree Org Chart & Utilization View ----------
+  const ORG_SYSTEMS = [
+    {
+      key: 'chatgpt',
+      name: 'ChatGPT 系統',
+      branchClass: 'branch-gpt',
+      badge: '3系統×2部門',
+      deptKeys: ['dept5', 'dept2']
+    },
+    {
+      key: 'claude',
+      name: 'Claude 系統',
+      branchClass: 'branch-claude',
+      badge: '3系統×2部門',
+      deptKeys: ['dept1', 'dept4']
+    },
+    {
+      key: 'gemini',
+      name: 'Gemini 系統',
+      branchClass: 'branch-gemini',
+      badge: '3系統×2部門',
+      deptKeys: ['dept3', 'dept6']
+    }
+  ];
+
+  const ORG_DEPT_META = {
+    dept5: {
+      key: 'dept5',
+      rowPrefix: '5.',
+      shortName: '⑤ 統括・記録',
+      required: true,
+      systemKey: 'chatgpt',
+      systemLabel: 'ChatGPT 系統',
+      safetyRule: 'GPT統括は制作物の合否判定禁止（自作QA遮断）'
+    },
+    dept2: {
+      key: 'dept2',
+      rowPrefix: '2.',
+      shortName: '② 制作',
+      required: true,
+      systemKey: 'chatgpt',
+      systemLabel: 'ChatGPT 系統',
+      safetyRule: '制作AIによる自作物の合否判定禁止（自作QA遮断）'
+    },
+    dept1: {
+      key: 'dept1',
+      rowPrefix: '1.',
+      shortName: '① 企画・脚本',
+      required: true,
+      systemKey: 'claude',
+      systemLabel: 'Claude 系統',
+      safetyRule: '自企画の評価は他系統AIへ委任・枠逼迫時は研究停止→企画最優先'
+    },
+    dept4: {
+      key: 'dept4',
+      rowPrefix: '4.',
+      shortName: '④ 研究分析',
+      required: false,
+      systemKey: 'claude',
+      systemLabel: 'Claude 系統',
+      safetyRule: 'Claude枠逼迫時は研究分析を停止し、企画・脚本を最優先'
+    },
+    dept3: {
+      key: 'dept3',
+      rowPrefix: '3.',
+      shortName: '③ 独立検品',
+      required: true,
+      systemKey: 'gemini',
+      systemLabel: 'Gemini 系統',
+      safetyRule: '自己検品・同系統甘口検品を構造的に禁止（違反はL1機械ゲートでINVALID化）'
+    },
+    dept6: {
+      key: 'dept6',
+      rowPrefix: '6.',
+      shortName: '⑥ 基盤・出口運用',
+      required: true,
+      systemKey: 'gemini',
+      systemLabel: 'Gemini 系統',
+      safetyRule: '運営AG実装物はChatGPTまたはClaudeが独立検品。外部公開実行のみオーナー稟議必須'
+    }
+  };
+
+  function classifyTaskDept(task) {
+    const d = String(task.department || '').trim();
+    if (/検品|QA|品質/.test(d)) return 'dept3';
+    if (/研究|分析/.test(d)) return 'dept4';
+    if (/統括|記録/.test(d)) return 'dept5';
+    if (/基盤|出口|運用|公開|流通|インフラ|システム/.test(d)) return 'dept6';
+    if (/企画|脚本|作品制作/.test(d)) return 'dept1';
+    if (/制作/.test(d)) return 'dept2';
+    return 'dept5';
   }
 
-  function renderOrgAndMeetings(data) {
-    const org = (data && data.config && data.config.orgChart && Array.isArray(data.config.orgChart.rows) && data.config.orgChart.rows.length > 0)
+  function buildOrgSnapshot(data) {
+    const orgSource = (data && data.config && data.config.orgChart && Array.isArray(data.config.orgChart.rows) && data.config.orgChart.rows.length > 0)
       ? data.config.orgChart
       : DEFAULT_ORG_CHART;
+    const rows = orgSource.rows || [];
+    const tasks = (data && data.tasks) || [];
 
-    el.opsOrgCaption.textContent = org.title || DEFAULT_ORG_CHART.title;
+    const tasksByDept = { dept1: [], dept2: [], dept3: [], dept4: [], dept5: [], dept6: [] };
+    tasks.forEach(t => {
+      const k = classifyTaskDept(t);
+      if (tasksByDept[k]) tasksByDept[k].push(t);
+    });
 
-    const rows = org.rows || [];
-    const ownerRow = rows.find(r => /オーナー/.test(r.dept));
-    const deptRows = rows.filter(r => /^[1-6]\./.test(String(r.dept || '').trim()));
-    const ruleRows = rows.filter(r => r !== ownerRow && !deptRows.includes(r));
+    // L2検品実施中/待ちの横断案件（独立検品部門の参考実負荷）
+    const l2CrossTasks = tasks.filter(t => t.stepIndex === 3 && t.ownerStatus !== '一時停止・保留');
 
-    el.opsOrgOwner.innerHTML = ownerRow
-      ? `
-        <div class="org-owner-card">
-          <div class="org-owner-head">
-            <span class="org-owner-title">${esc(ownerRow.dept)}</span>
-            <span class="org-owner-tag">${esc(ownerRow.ownerAi)}</span>
+    const deptInfo = {};
+    Object.keys(ORG_DEPT_META).forEach(k => {
+      const meta = ORG_DEPT_META[k];
+      const row = rows.find(r => String(r.dept || '').trim().startsWith(meta.rowPrefix))
+        || DEFAULT_ORG_CHART.rows.find(r => String(r.dept || '').trim().startsWith(meta.rowPrefix))
+        || {};
+      const deptTasks = tasksByDept[k] || [];
+      const activeTasks = deptTasks.filter(t => t.ownerStatus !== '一時停止・保留');
+      const avgPct = activeTasks.length > 0
+        ? Math.round(activeTasks.reduce((sum, t) => sum + (Number(t.progressPct) || 0), 0) / activeTasks.length)
+        : null;
+
+      deptInfo[k] = {
+        ...meta,
+        fullTitle: row.dept || meta.shortName,
+        ownerAi: row.ownerAi || meta.systemLabel,
+        duty: row.duty || '',
+        rule: row.rule || '',
+        tasks: deptTasks,
+        activeTasks: activeTasks,
+        avgPct: avgPct,
+        l2CrossTasks: k === 'dept3' ? l2CrossTasks : []
+      };
+    });
+
+    return { deptInfo, tasks, quota: (data && data.quota) || null };
+  }
+
+  function renderQuotaBlock(sysKey, quota) {
+    const q = quota && quota[sysKey];
+    if (!q || (q.fiveHourRemainingPct === null && q.weeklyRemainingPct === null)) {
+      const hint = (sysKey === 'chatgpt' && !quota)
+        ? '利用枠：手動確認（GAS更新で「利用枠管理」自動連動）'
+        : '利用枠：手動確認（API未連携）';
+      return `<div class="org-quota-box"><div class="quota-manual-note">${esc(hint)}</div></div>`;
+    }
+
+    const renderBar = (label, remainingPct) => {
+      if (remainingPct === null || remainingPct === undefined) return '';
+      const rem = Math.max(0, Math.min(100, Number(remainingPct)));
+      const used = 100 - rem;
+      const cls = used >= 90 ? 'is-danger' : used >= 70 ? 'is-warn' : '';
+      return `
+        <div class="quota-row">
+          <div class="quota-row-head">
+            <span>${esc(label)}</span>
+            <span>使用 ${used}%（残 ${rem}%）</span>
           </div>
-          <div class="org-dept-duty"><strong>責務：</strong>${esc(ownerRow.duty)}</div>
-          <div class="org-dept-duty">${esc(ownerRow.rule)}</div>
+          <div class="quota-track"><div class="quota-fill ${cls}" style="width: ${used}%"></div></div>
+        </div>
+      `;
+    };
+
+    return `
+      <div class="org-quota-box">
+        ${renderBar('5時間枠', q.fiveHourRemainingPct)}
+        ${renderBar('週間枠', q.weeklyRemainingPct)}
+        <div class="quota-meta">記録：${esc(q.fetchedAt || '--')}（利用枠管理シート）</div>
+      </div>
+    `;
+  }
+
+  function renderOrgView(data) {
+    const snap = buildOrgSnapshot(data);
+    const { deptInfo, quota } = snap;
+
+    const branchesHtml = ORG_SYSTEMS.map(sys => {
+      const subDepts = sys.deptKeys.map(k => deptInfo[k]);
+      const sysActive = subDepts.reduce((s, d) => s + d.activeTasks.length, 0);
+      const sysTotal = subDepts.reduce((s, d) => s + d.tasks.length, 0);
+      const l2Note = sys.key === 'gemini' && deptInfo.dept3.l2CrossTasks.length > 0
+        ? ` ＋ L2検品中 ${deptInfo.dept3.l2CrossTasks.length}件`
+        : '';
+
+      const deptsHtml = subDepts.map(d => {
+        const isSel = state.selectedDeptKey === d.key;
+        const metricLine = d.activeTasks.length > 0
+          ? `稼働 <strong>${d.activeTasks.length}件</strong> / 全${d.tasks.length}件 ・ 平均 <strong>${d.avgPct}%</strong>`
+          : `稼働 <strong>0件</strong> / 全${d.tasks.length}件`;
+        const barWidth = d.avgPct !== null ? d.avgPct : 0;
+        const extraNote = d.key === 'dept3' && d.l2CrossTasks.length > 0
+          ? `<div class="dept-node-subnote">横断L2検品中：${d.l2CrossTasks.length}件</div>`
+          : '';
+
+        return `
+          <button class="org-dept-node ${isSel ? 'is-selected' : ''}" type="button" data-dept-key="${esc(d.key)}" aria-pressed="${isSel ? 'true' : 'false'}">
+            <div class="dept-node-head">
+              <span class="dept-node-name">${esc(d.shortName)}</span>
+              <span class="dept-req-tag ${d.required ? 'is-req' : 'is-rec'}">${d.required ? '必須' : '推奨'}</span>
+            </div>
+            <div class="dept-node-metrics">${metricLine}</div>
+            <div class="dept-mini-bar" aria-hidden="true">
+              <div class="dept-mini-fill" style="width: ${barWidth}%"></div>
+            </div>
+            ${extraNote}
+            <div class="dept-node-cta">${isSel ? '詳細を表示中 ▲' : '詳細を見る ▾'}</div>
+          </button>
+        `;
+      }).join('');
+
+      return `
+        <div class="org-branch-col ${sys.branchClass}">
+          <div class="org-sys-card">
+            <div class="org-sys-head">
+              <span class="org-sys-title">${esc(sys.name)}</span>
+              <span class="org-sys-badge">${esc(sys.badge)}</span>
+            </div>
+            <div class="org-sys-stats">担当稼働 <strong>${sysActive}件</strong>（全${sysTotal}件${esc(l2Note)}）</div>
+            ${renderQuotaBlock(sys.key, quota)}
+          </div>
+          <div class="org-dept-pair">
+            ${deptsHtml}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    el.orgTreeRoot.innerHTML = `
+      <div class="org-tree">
+        <div class="org-level-owner">
+          <div class="org-owner-pill">
+            <span class="org-owner-pill-title">オーナー（決裁専念）</span>
+            <span class="org-owner-pill-sub">日常業務配属ゼロ・稟議決裁／最終採否／権限・課金・外部公開のみ</span>
+          </div>
+        </div>
+        <div class="org-branches-grid">
+          ${branchesHtml}
+        </div>
+      </div>
+    `;
+
+    el.orgTreeRoot.querySelectorAll('.org-dept-node').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.deptKey;
+        state.selectedDeptKey = (state.selectedDeptKey === key) ? null : key;
+        renderOrgView(state.data);
+        if (state.selectedDeptKey && !el.orgDeptDetail.hidden) {
+          el.orgDeptDetail.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      });
+    });
+
+    renderDeptDetailPanel(snap);
+    renderFallbackSummary();
+    renderMeetingPortal();
+  }
+
+  function renderDeptDetailPanel(snap) {
+    const key = state.selectedDeptKey;
+    if (!key || !snap.deptInfo[key]) {
+      el.orgDeptDetail.hidden = true;
+      el.orgDeptDetail.innerHTML = '';
+      return;
+    }
+
+    const d = snap.deptInfo[key];
+    const renderMiniTaskList = (list, emptyMsg) => {
+      if (!list.length) return `<div class="ops-desc">${esc(emptyMsg)}</div>`;
+      return `
+        <div class="org-detail-tasks">
+          ${list.map(t => `
+            <div class="org-detail-task-row">
+              <div class="org-detail-task-main">
+                <span class="task-id-chip">${esc(t.id)}</span>
+                <strong>${esc(t.title)}</strong>
+              </div>
+              <div class="org-detail-task-meta">
+                <span>${esc(t.step)}（${esc(t.progressPct)}%）</span>
+                ${statusBadgeHtml(t.ownerStatus)}
+              </div>
+            </div>
+          `).join('')}
+        </div>
+      `;
+    };
+
+    const crossL2Section = d.key === 'dept3'
+      ? `
+        <div>
+          <div class="org-detail-box-label">現在L2検品中の横断案件（実査対象：${d.l2CrossTasks.length}件）</div>
+          ${renderMiniTaskList(d.l2CrossTasks, '現在、L2検品工程にある案件はありません。')}
         </div>
       `
       : '';
 
-    el.opsOrgDepts.innerHTML = deptRows.map(d => `
-      <div class="org-dept-card">
-        <div class="org-dept-head">
-          <span class="org-dept-name">${esc(d.dept)}</span>
-          <span class="org-ai-pill ${aiPillClass(d.ownerAi)}">${esc(d.ownerAi)}</span>
+    el.orgDeptDetail.hidden = false;
+    el.orgDeptDetail.innerHTML = `
+      <div class="org-detail-head">
+        <div>
+          <div class="org-detail-title-row">
+            <h3 class="org-detail-title">${esc(d.fullTitle)}</h3>
+            <span class="badge badge-paused">${esc(d.ownerAi)}</span>
+          </div>
+          <div class="ops-desc" style="margin-top: 4px;">
+            主管案件：稼働 ${d.activeTasks.length}件 ／ 全${d.tasks.length}件${d.avgPct !== null ? `（稼働平均進捗 ${d.avgPct}%）` : ''}
+          </div>
         </div>
-        <div class="org-dept-duty"><strong>責務：</strong>${esc(d.duty)}</div>
-        <div class="org-ng-line"><strong>境界・対策：</strong>${esc(d.rule)}</div>
+        <button id="btnCloseDeptDetail" class="btn-close" type="button" aria-label="詳細を閉じる">×</button>
       </div>
-    `).join('');
 
-    el.opsOrgRules.innerHTML = ruleRows.map(r => `
-      <div class="rule-card">
-        <div class="rule-card-head">
-          <span>${esc(r.dept)}</span>
-          <span class="org-ai-pill">${esc(r.ownerAi)}</span>
+      <div class="org-detail-grid">
+        <div class="org-detail-box">
+          <div class="org-detail-box-label">主責務・提供価値（出口循環対応）</div>
+          <div>${esc(d.duty)}</div>
         </div>
-        <div class="rule-card-body">${esc(r.duty)}</div>
-        <div class="org-ng-line"><strong>適用・発動条件：</strong>${esc(r.rule)}</div>
+        <div class="org-detail-box is-ng">
+          <div class="org-detail-box-label">絶対NG境界・兼務対策</div>
+          <div>${esc(d.rule)}</div>
+          <div style="margin-top: 6px;"><strong>安全弁：</strong>${esc(d.safetyRule)}</div>
+        </div>
       </div>
-    `).join('');
 
-    el.opsMeetingList.innerHTML = MEETING_SLIDES.map(m => `
+      <div>
+        <div class="org-detail-box-label">現在担当中の主管案件一覧（${d.tasks.length}件）</div>
+        ${renderMiniTaskList(d.tasks, '現在、この部門の主管案件はありません。')}
+      </div>
+      ${crossL2Section}
+    `;
+
+    const closeBtn = $('btnCloseDeptDetail');
+    if (closeBtn) {
+      closeBtn.addEventListener('click', () => {
+        state.selectedDeptKey = null;
+        renderOrgView(state.data);
+      });
+    }
+  }
+
+  function renderFallbackSummary() {
+    el.orgFallbackRules.innerHTML = `
+      <div class="fallback-row">
+        <span class="fallback-sys-tag tag-claude">Claude 枯渇時</span>
+        <div>研究分析を停止 → 企画・脚本を最優先 → 枯渇時は <strong>ChatGPTが企画代行</strong>（検品はGemini担当）</div>
+      </div>
+      <div class="fallback-row">
+        <span class="fallback-sys-tag tag-gpt">ChatGPT 停止時</span>
+        <div><strong>Claudeが統括・該当制作工程を代行</strong>（自作物の合否判定禁止・独立検品は維持）</div>
+      </div>
+      <div class="fallback-row">
+        <span class="fallback-sys-tag tag-gemini">Gemini 停止時</span>
+        <div><strong>ChatGPT・Claudeが文面／技術照合を代行</strong>（※映像・聴感の未実査はPass禁止・例外フラグ必須）</div>
+      </div>
+    `;
+  }
+
+  function renderMeetingPortal() {
+    el.orgMeetingPortal.innerHTML = MEETING_SLIDES.map(m => `
       <a class="meeting-card" href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">
         <div class="meeting-card-top">
           <div class="meeting-meta-left">
@@ -755,6 +1056,21 @@
     el.btnCloseOps.addEventListener('click', () => { el.opsDrawer.hidden = true; });
     el.opsDrawer.addEventListener('click', (e) => { if (e.target === el.opsDrawer) el.opsDrawer.hidden = true; });
 
+    // Main 2-tab switcher
+    document.querySelectorAll('.main-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.main-tab').forEach(t => {
+          t.classList.remove('active');
+          t.setAttribute('aria-selected', 'false');
+        });
+        tab.classList.add('active');
+        tab.setAttribute('aria-selected', 'true');
+        const target = tab.dataset.mainTab;
+        el.mainViewTasks.hidden = (target !== 'tasks');
+        el.mainViewOrg.hidden = (target !== 'org');
+      });
+    });
+
     document.querySelectorAll('.drawer-tab').forEach(tab => {
       tab.addEventListener('click', () => {
         document.querySelectorAll('.drawer-tab').forEach(t => {
@@ -766,7 +1082,6 @@
         const target = tab.dataset.tab;
         $('tabPrompt').hidden = (target !== 'prompt');
         $('tabRules').hidden = (target !== 'rules');
-        $('tabOrg').hidden = (target !== 'org');
         $('tabSettings').hidden = (target !== 'settings');
       });
     });

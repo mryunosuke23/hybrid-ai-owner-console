@@ -14,7 +14,8 @@
 const SHEET_NAMES = {
   TASKS: '★案件・QA管理',
   LOGS: '決裁・ナレッジ履歴',
-  CONFIG: '設定・運用ルール'
+  CONFIG: '設定・運用ルール',
+  QUOTA: '利用枠管理'
 };
 
 const PROP_PASSCODE_KEY = 'OWNER_PASSCODE';
@@ -261,6 +262,31 @@ function buildDashboardData_() {
     }
   }
 
+  // 5. Quota (利用枠管理タブの最新行 — ChatGPT/Codex CLI記録分のみ)
+  const quota = { chatgpt: null, claude: null, gemini: null };
+  const quotaSheet = ss.getSheetByName(SHEET_NAMES.QUOTA);
+  if (quotaSheet && quotaSheet.getLastRow() >= 2) {
+    const qLast = quotaSheet.getLastRow();
+    const startRow = Math.max(2, qLast - 20);
+    const qRows = quotaSheet.getRange(startRow, 1, qLast - startRow + 1, 7).getDisplayValues();
+    for (let i = qRows.length - 1; i >= 0; i--) {
+      const qr = qRows[i];
+      if (!String(qr[0] || '').trim() && !String(qr[1] || '').trim()) continue;
+      const fiveH = parseInt(String(qr[1]).replace(/[^0-9]/g, ''), 10);
+      const weekly = parseInt(String(qr[2]).replace(/[^0-9]/g, ''), 10);
+      quota.chatgpt = {
+        fetchedAt: String(qr[0] || '').trim(),
+        fiveHourRemainingPct: isNaN(fiveH) ? null : fiveH,
+        weeklyRemainingPct: isNaN(weekly) ? null : weekly,
+        fiveHourReset: String(qr[3] || '').trim(),
+        weeklyReset: String(qr[4] || '').trim(),
+        method: String(qr[5] || '').trim(),
+        note: String(qr[6] || '').trim()
+      };
+      break;
+    }
+  }
+
   return {
     spreadsheetTitle: ss.getName(),
     spreadsheetUrl: ss.getUrl(),
@@ -268,6 +294,7 @@ function buildDashboardData_() {
     kpi: kpi,
     tasks: tasks,
     recentLogs: logs.slice(-20).reverse(),
+    quota: quota,
     config: {
       basic: cfgBasic,
       qaMatrix: qaMatrix,
