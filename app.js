@@ -85,12 +85,19 @@
     ]
   };
 
-  // 第1回〜第5回 振り返り会議 Googleスライド ポータル
+  // 第1回〜第6回 振り返り会議 Googleスライド ポータル
   const MEETING_SLIDES = [
+    {
+      round: '第6回',
+      date: '2026-12-06',
+      isLatest: true,
+      title: '今週推進する2プロジェクト選定（点数投票 機械集計レポート）',
+      url: 'https://docs.google.com/presentation/d/1GZtv8A-oyCaMNX5rSD1VoWN0dagI4BBbHlslmCYvZGY/edit'
+    },
     {
       round: '第5回',
       date: '2026-12-06',
-      isLatest: true,
+      isLatest: false,
       title: '公式6部門設計 ＆ 適任AI配属 確定レポート',
       url: 'https://docs.google.com/presentation/d/1i22wdhS1WNA4ySGzzjRymo01lzz1JXXrjfjD3IR9FE8/edit'
     },
